@@ -28,8 +28,9 @@ services:
       db:
         condition: service_healthy
 
-  frontend:
+   frontend:
     build: ./frontend
+    image: kinh0erick/feira-frontend:1.0
     ports:
       - "8080:80"
     depends_on:
