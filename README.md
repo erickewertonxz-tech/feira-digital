@@ -5,7 +5,8 @@ Marketplace web de feiras livres: o cliente monta uma sacola única com produtos
 ## Como rodar
 
 ```bash
-cp .env.example .env        # já existe um .env de exemplo; ajuste se precisar
+# o .env não vem no repositório: crie a partir do exemplo
+copy .env.example .env      # Windows (Linux/macOS: cp .env.example .env)
 docker compose up --build
 ```
 
@@ -14,6 +15,13 @@ docker compose up --build
 - Banco: porta 5432 (usuário e senha no `.env`)
 
 Para apagar o banco e recriar com os dados de exemplo: `docker compose down -v`.
+
+## Imagens no Docker Hub
+
+- `kinh0erick/feira-backend:1.0`
+- `kinh0erick/feira-frontend:1.0`
+
+Para rodar sem construir o código: `docker compose pull` e depois `docker compose up`.
 
 ## Usuários de teste (senha 123456)
 
