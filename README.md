@@ -6,7 +6,7 @@ Marketplace web de feiras livres: o cliente monta uma sacola única com produtos
 
 ```bash
 # o .env não vem no repositório: crie a partir do exemplo
-copy .env.example .env      # Windows (Linux/macOS: cp .env.example .env)
+copy .env.example .env      # Windows (no Linux/macOS: cp .env.example .env)
 docker compose up --build
 ```
 
