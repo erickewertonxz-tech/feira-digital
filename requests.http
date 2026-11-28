@@ -1,0 +1,38 @@
+### Extensão "REST Client" do VS Code: clique em "Send Request" acima de cada bloco.
+@api = http://localhost:3000/api
+
+### Saúde
+GET {{api}}/saude
+
+### Login do cliente (guarde o token na variável abaixo)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "cliente@feira.com", "senha": "123456" }
+
+### Cole o token aqui
+@token = COLE_O_TOKEN
+
+### Quem sou eu
+GET {{api}}/auth/eu
+Authorization: Bearer {{token}}
+
+### Feiras (Raoni)
+GET {{api}}/feiras
+
+### Produtos com filtro (Raoni)
+GET {{api}}/produtos?busca=tomate
+
+### Criar pedido (Vinícius)
+POST {{api}}/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "endereco_id": 1, "feira_id": 1, "itens": [ { "produto_id": 1, "quantidade": 2 }, { "produto_id": 4, "quantidade": 1 } ] }
+
+### Pagar (simulado) (Vinícius)
+POST {{api}}/pedidos/1/pagamento
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "metodo": "pix" }
