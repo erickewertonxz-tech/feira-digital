@@ -5,8 +5,7 @@ Marketplace web de feiras livres: o cliente monta uma sacola única com produtos
 ## Como rodar
 
 ```bash
-cp .env.example .env        # já existe um .env de exemplo; ajuste se precisar
-docker compose up --build
+copy .env.example .env      # Windows (no Linux/macOS: cp .env.example .env)
 ```
 
 - Front: http://localhost:8080
