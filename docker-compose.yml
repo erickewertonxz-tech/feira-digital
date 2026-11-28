@@ -16,8 +16,9 @@ services:
       timeout: 5s
       retries: 10
 
-  backend:
+    backend:
     build: ./backend
+    image: kinh0erick/feira-backend:1.0
     env_file: .env
     environment:
       DB_HOST: db
