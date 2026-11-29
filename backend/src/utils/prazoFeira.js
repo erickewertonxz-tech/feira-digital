@@ -21,24 +21,32 @@ function partesLocais(agora, fuso) {
 
 const dois = (n) => String(n).padStart(2, '0');
 
-// diaSemana: 0 = domingo ... 6 = sábado; horarioCorte: 'HH:MM' ou 'HH:MM:SS'
-// Devolve { dataFeira: 'AAAA-MM-DD', limite: 'dd/mm às HH:MM', encerrado: boolean }
-function proximaFeira(diaSemana, horarioCorte, agora = new Date(), fuso = fusoPadrao()) {
+// Prazo de uma feira numa data específica (dataFeira: 'AAAA-MM-DD').
+// Serve para cancelar pedidos: o corte é o do dia da feira DAQUELE pedido.
+// Devolve { dataFeira, limite: 'dd/mm às HH:MM', encerrado: boolean }
+function limiteDaFeira(dataFeira, horarioCorte, agora = new Date(), fuso = fusoPadrao()) {
   const l = partesLocais(agora, fuso);
-  // Trabalha com datas "ingênuas" em UTC, que representam o horário local da feira
   const agoraLocal = Date.UTC(l.ano, l.mes - 1, l.dia, l.hora, l.minuto);
-  let dataFeira = Date.UTC(l.ano, l.mes - 1, l.dia);
-  while (new Date(dataFeira).getUTCDay() !== diaSemana) dataFeira += DIA_MS;
-
+  const [ano, mes, dia] = String(dataFeira).slice(0, 10).split('-').map(Number);
   const [h, m] = String(horarioCorte).split(':').map(Number);
-  const limite = dataFeira - DIA_MS + (h * 60 + m) * 60 * 1000;
+  const limite = Date.UTC(ano, mes - 1, dia) - DIA_MS + (h * 60 + m) * 60 * 1000;
   const lim = new Date(limite);
-  const d = new Date(dataFeira);
   return {
-    dataFeira: `${d.getUTCFullYear()}-${dois(d.getUTCMonth() + 1)}-${dois(d.getUTCDate())}`,
+    dataFeira: `${ano}-${dois(mes)}-${dois(dia)}`,
     limite: `${dois(lim.getUTCDate())}/${dois(lim.getUTCMonth() + 1)} às ${dois(lim.getUTCHours())}:${dois(lim.getUTCMinutes())}`,
     encerrado: agoraLocal >= limite,
   };
 }
 
-module.exports = { proximaFeira };
+// Próxima feira a partir de agora. diaSemana: 0 = domingo ... 6 = sábado;
+// horarioCorte: 'HH:MM' ou 'HH:MM:SS'
+function proximaFeira(diaSemana, horarioCorte, agora = new Date(), fuso = fusoPadrao()) {
+  const l = partesLocais(agora, fuso);
+  let data = Date.UTC(l.ano, l.mes - 1, l.dia);
+  while (new Date(data).getUTCDay() !== diaSemana) data += DIA_MS;
+  const d = new Date(data);
+  const dataFeira = `${d.getUTCFullYear()}-${dois(d.getUTCMonth() + 1)}-${dois(d.getUTCDate())}`;
+  return limiteDaFeira(dataFeira, horarioCorte, agora, fuso);
+}
+
+module.exports = { proximaFeira, limiteDaFeira };

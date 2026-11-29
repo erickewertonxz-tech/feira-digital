@@ -35,3 +35,12 @@ test('usa o fuso da feira, não o do servidor', () => {
   // 21:30 UTC de sexta = 18:30 em Maceió (já passou do corte), mas ainda é "antes" em UTC
   assert.equal(proximaFeira(SABADO, '18:00', em('2026-12-04T21:30:00Z')).encerrado, true);
 });
+
+const { limiteDaFeira } = require('./prazoFeira');
+
+test('limiteDaFeira usa a data da feira do pedido (para cancelamento)', () => {
+  // Feira em 05/12 (sábado): o corte é sexta 04/12 às 18:00
+  assert.equal(limiteDaFeira('2026-12-05', '18:00:00', em('2026-12-04T20:59:00Z')).encerrado, false);
+  assert.equal(limiteDaFeira('2026-12-05', '18:00:00', em('2026-12-04T21:00:00Z')).encerrado, true);
+  assert.equal(limiteDaFeira('2026-12-05', '18:00', em('2026-12-01T15:00:00Z')).limite, '04/12 às 18:00');
+});
