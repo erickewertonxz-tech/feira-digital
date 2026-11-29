@@ -1,11 +1,10 @@
 // Pedidos, subpedidos e visão do feirante. Dono: Vinícius
-// Para mudar status do pedido o esqueleto manda usar atualizarStatusPedido do módulo hub.
-// Enquanto ela não existe (Lucas), o cancelamento aqui e o pagamento (pagamento.service.js)
-// gravam o status direto, sempre conferindo podeTransicionar. Trocar quando a do Hub entrar.
+// Mudanças de status do pedido passam pelo atualizarStatusPedido do módulo hub.
 const { query, transacao } = require('../../config/db');
 const ErroHttp = require('../../utils/ErroHttp');
 const calculos = require('../../utils/calculos');
-const { STATUS_SUBPEDIDO, podeTransicionar } = require('../../utils/status');
+const { STATUS_SUBPEDIDO } = require('../../utils/status');
+const { atualizarStatusPedido } = require('../hub/hub.service');
 const { proximaFeira, limiteDaFeira } = require('../../utils/prazoFeira');
 
 // ---------- Apoio ----------
@@ -187,7 +186,7 @@ async function cancelarPedido(clienteId, pedidoId) {
       [id, clienteId]
     );
     if (!pedido) throw new ErroHttp(404, 'Pedido não encontrado');
-    if (!podeTransicionar(pedido.status, 'cancelado') || !['aguardando_pagamento', 'em_separacao'].includes(pedido.status)) {
+    if (!['aguardando_pagamento', 'em_separacao'].includes(pedido.status)) {
       throw new ErroHttp(409, 'Este pedido não pode mais ser cancelado');
     }
     const prazo = limiteDaFeira(pedido.data_feira, pedido.horario_corte);
@@ -203,7 +202,7 @@ async function cancelarPedido(clienteId, pedidoId) {
       [id]
     );
     await q("UPDATE pagamento SET status = 'estornado' WHERE pedido_id = $1", [id]);
-    await q("UPDATE pedido SET status = 'cancelado' WHERE id = $1", [id]);
+    await atualizarStatusPedido(id, 'cancelado', client);
     return montarPedido(q, id, clienteId);
   });
 }

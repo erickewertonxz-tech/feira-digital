@@ -34,6 +34,31 @@ Content-Type: application/json
 @tokenFeirante = {{loginFeirante.response.body.token}}
 @tokenAdmin = {{loginAdmin.response.body.token}}
 
+### Login do feirante 2 (Dona Maria, banca 2)
+# @name loginFeirante2
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "feirante2@feira.com", "senha": "123456" }
+
+### Login do Hub
+# @name loginHub
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "hub@feira.com", "senha": "123456" }
+
+### Login do entregador
+# @name loginEntregador
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "entregador@feira.com", "senha": "123456" }
+
+@tokenFeirante2 = {{loginFeirante2.response.body.token}}
+@tokenHub = {{loginHub.response.body.token}}
+@tokenEntregador = {{loginEntregador.response.body.token}}
+
 ### Quem sou eu (cliente)
 GET {{api}}/auth/eu
 Authorization: Bearer {{tokenCliente}}
@@ -164,19 +189,96 @@ Content-Type: application/json
 { "feira_id": 1, "feirante_id": 2, "nome": "Banca inválida" }
 
 # =====================================================================
-# PEDIDOS (Vinícius)
+# FLUXO COMPLETO DO PEDIDO (Vinícius e Lucas Heitor)
+# Rode na ordem, com o banco recém-criado (os ids abaixo supõem o primeiro pedido).
+# O checkout só funciona com o prazo da feira aberto: o corte é às 18:00 do dia
+# anterior à feira; se der 409, ajuste dia_semana da feira no init.sql.
+# Siga os números 1 a 9; entre a etapa 5 e 6, rode os logins de cada perfil.
 # =====================================================================
 
-### Criar pedido
+### 1. Cliente faz o checkout (itens de duas bancas) - esperado: 201, total = itens + taxa
+# @name criarPedido
 POST {{api}}/pedidos
 Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 { "endereco_id": 1, "feira_id": 1, "itens": [ { "produto_id": 1, "quantidade": 2 }, { "produto_id": 4, "quantidade": 1 } ] }
 
-### Pagar (simulado)
-POST {{api}}/pedidos/1/pagamento
+@pedidoId = {{criarPedido.response.body.id}}
+
+### 2. Cliente paga (simulado; metodo: pix, cartao ou dinheiro) - esperado: 201
+POST {{api}}/pedidos/{{pedidoId}}/pagamento
 Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 { "metodo": "pix" }
+
+### Cliente lista os pedidos
+GET {{api}}/pedidos
+Authorization: Bearer {{tokenCliente}}
+
+### Cliente vê o detalhe e o status do pedido
+GET {{api}}/pedidos/{{pedidoId}}
+Authorization: Bearer {{tokenCliente}}
+
+### Cliente cancela (só antes do corte, e antes de o pedido chegar ao Hub)
+POST {{api}}/pedidos/{{pedidoId}}/cancelar
+Authorization: Bearer {{tokenCliente}}
+
+### 3. Feirante 1 vê o subpedido da banca dele (anote o id do subpedido e o id do item)
+GET {{api}}/feirante/subpedidos
+Authorization: Bearer {{tokenFeirante}}
+
+### 3b. Feirante 1 marca um item como em falta (o total do pedido é recalculado)
+PUT {{api}}/subpedidos/1/itens/1
+Authorization: Bearer {{tokenFeirante}}
+Content-Type: application/json
+
+{ "status": "em_falta" }
+
+### 4. Feirante 1 marca o subpedido como separado
+PUT {{api}}/subpedidos/1/separado
+Authorization: Bearer {{tokenFeirante}}
+
+### 4b. Feirante 2 marca o subpedido dele como separado
+PUT {{api}}/subpedidos/2/separado
+Authorization: Bearer {{tokenFeirante2}}
+
+### 5. Hub vê a fila (opcional: ?status=no_hub)
+GET {{api}}/hub/pedidos
+Authorization: Bearer {{tokenHub}}
+
+### 6. Hub confirma o recebimento da banca 1 (pedido continua em separação)
+PUT {{api}}/hub/subpedidos/1/recebido
+Authorization: Bearer {{tokenHub}}
+
+### 6b. Hub confirma o recebimento da banca 2 (todas chegaram: pedido vira no_hub)
+PUT {{api}}/hub/subpedidos/2/recebido
+Authorization: Bearer {{tokenHub}}
+
+### 7. Hub marca como embalado (antes de receber tudo, o esperado é 409)
+PUT {{api}}/hub/pedidos/{{pedidoId}}/embalado
+Authorization: Bearer {{tokenHub}}
+
+### 8. Hub lista os entregadores
+GET {{api}}/hub/entregadores
+Authorization: Bearer {{tokenHub}}
+
+### 8b. Hub atribui o entregador (pedido vira em_entrega). entregador_id 6 = Carlos Moto (confira o id em GET /hub/entregadores)
+PUT {{api}}/hub/pedidos/{{pedidoId}}/entregador
+Authorization: Bearer {{tokenHub}}
+Content-Type: application/json
+
+{ "entregador_id": 6 }
+
+### 9. Entregador vê as entregas dele (anote o id da entrega)
+GET {{api}}/entregador/entregas
+Authorization: Bearer {{tokenEntregador}}
+
+### 9b. Entregador confirma a entrega (pedido vira entregue)
+PUT {{api}}/entregador/entregas/1/entregue
+Authorization: Bearer {{tokenEntregador}}
+
+### Permissão: feirante tentando ver a fila do Hub (esperado: 403)
+GET {{api}}/hub/pedidos
+Authorization: Bearer {{tokenFeirante}}
