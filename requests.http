@@ -5,6 +5,7 @@
 ### Saúde
 GET {{api}}/saude
 
+###
 # =====================================================================
 # LOGINS (senha de todos os usuários de teste: 123456)
 # =====================================================================
@@ -30,10 +31,6 @@ Content-Type: application/json
 
 { "email": "admin@feira.com", "senha": "123456" }
 
-@tokenCliente = {{loginCliente.response.body.token}}
-@tokenFeirante = {{loginFeirante.response.body.token}}
-@tokenAdmin = {{loginAdmin.response.body.token}}
-
 ### Login do feirante 2 (Dona Maria, banca 2)
 # @name loginFeirante2
 POST {{api}}/auth/login
@@ -55,14 +52,11 @@ Content-Type: application/json
 
 { "email": "entregador@feira.com", "senha": "123456" }
 
-@tokenFeirante2 = {{loginFeirante2.response.body.token}}
-@tokenHub = {{loginHub.response.body.token}}
-@tokenEntregador = {{loginEntregador.response.body.token}}
-
 ### Quem sou eu (cliente)
 GET {{api}}/auth/eu
-Authorization: Bearer {{tokenCliente}}
+Authorization: Bearer {{loginCliente.response.body.token}}
 
+###
 # =====================================================================
 # CATÁLOGO (Raoni)
 # =====================================================================
@@ -101,60 +95,60 @@ GET {{api}}/produtos?banca=abc
 
 ### Criar produto na própria banca (esperado: 201). banca_id é opcional
 POST {{api}}/produtos
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 Content-Type: application/json
 
 { "categoria_id": 1, "nome": "Cebola", "preco": 4.50, "unidade": "kg", "estoque": 10 }
 
 ### Criar produto sem unidade (esperado: 400)
 POST {{api}}/produtos
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 Content-Type: application/json
 
 { "categoria_id": 1, "nome": "Cebola", "preco": 4.50, "estoque": 10 }
 
 ### Criar produto em banca de outro feirante (esperado: 403)
 POST {{api}}/produtos
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 Content-Type: application/json
 
 { "banca_id": 2, "categoria_id": 1, "nome": "Cebola", "preco": 4.50, "unidade": "kg", "estoque": 10 }
 
 ### Editar preço e estoque do próprio produto (esperado: 200)
 PUT {{api}}/produtos/1
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 Content-Type: application/json
 
 { "preco": 3.75, "estoque": 35 }
 
 ### Editar produto de outra banca (esperado: 403)
 PUT {{api}}/produtos/4
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 Content-Type: application/json
 
 { "preco": 1.00 }
 
 ### Desativar produto (esperado: 204)
 DELETE {{api}}/produtos/3
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 
 ### Editar a história da própria banca (esperado: 200)
 PUT {{api}}/bancas/1
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 Content-Type: application/json
 
 { "historia": "Há 30 anos vendendo verduras colhidas na própria horta." }
 
 ### Editar banca de outro feirante (esperado: 403)
 PUT {{api}}/bancas/2
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 Content-Type: application/json
 
 { "nome": "Outro nome" }
 
 ### Cliente tentando criar produto (esperado: 403)
 POST {{api}}/produtos
-Authorization: Bearer {{tokenCliente}}
+Authorization: Bearer {{loginCliente.response.body.token}}
 Content-Type: application/json
 
 { "categoria_id": 1, "nome": "X", "preco": 1, "unidade": "kg", "estoque": 1 }
@@ -169,25 +163,26 @@ Content-Type: application/json
 
 ### Criar feira (esperado: 201). dia_semana de 0 a 6; horario_corte em HH:MM
 POST {{api}}/feiras
-Authorization: Bearer {{tokenAdmin}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
 Content-Type: application/json
 
 { "nome": "Feira Nova", "local": "Praça central", "dia_semana": 0, "horario_corte": "17:30" }
 
 ### Criar banca para um feirante (esperado: 201). feirante_id 3 = Seu Zé
 POST {{api}}/bancas
-Authorization: Bearer {{tokenAdmin}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
 Content-Type: application/json
 
 { "feira_id": 1, "feirante_id": 3, "nome": "Banca extra", "origem": "Sítio Boa Vista" }
 
 ### Criar banca com usuário que não é feirante (esperado: 400)
 POST {{api}}/bancas
-Authorization: Bearer {{tokenAdmin}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
 Content-Type: application/json
 
 { "feira_id": 1, "feirante_id": 2, "nome": "Banca inválida" }
 
+###
 # =====================================================================
 # FLUXO COMPLETO DO PEDIDO (Vinícius e Lucas Heitor)
 # Rode na ordem, com o banco recém-criado (os ids abaixo supõem o primeiro pedido).
@@ -199,86 +194,84 @@ Content-Type: application/json
 ### 1. Cliente faz o checkout (itens de duas bancas) - esperado: 201, total = itens + taxa
 # @name criarPedido
 POST {{api}}/pedidos
-Authorization: Bearer {{tokenCliente}}
+Authorization: Bearer {{loginCliente.response.body.token}}
 Content-Type: application/json
 
 { "endereco_id": 1, "feira_id": 1, "itens": [ { "produto_id": 1, "quantidade": 2 }, { "produto_id": 4, "quantidade": 1 } ] }
 
-@pedidoId = {{criarPedido.response.body.id}}
-
 ### 2. Cliente paga (simulado; metodo: pix, cartao ou dinheiro) - esperado: 201
-POST {{api}}/pedidos/{{pedidoId}}/pagamento
-Authorization: Bearer {{tokenCliente}}
+POST {{api}}/pedidos/{{criarPedido.response.body.id}}/pagamento
+Authorization: Bearer {{loginCliente.response.body.token}}
 Content-Type: application/json
 
 { "metodo": "pix" }
 
 ### Cliente lista os pedidos
 GET {{api}}/pedidos
-Authorization: Bearer {{tokenCliente}}
+Authorization: Bearer {{loginCliente.response.body.token}}
 
 ### Cliente vê o detalhe e o status do pedido
-GET {{api}}/pedidos/{{pedidoId}}
-Authorization: Bearer {{tokenCliente}}
+GET {{api}}/pedidos/{{criarPedido.response.body.id}}
+Authorization: Bearer {{loginCliente.response.body.token}}
 
 ### Cliente cancela (só antes do corte, e antes de o pedido chegar ao Hub)
-POST {{api}}/pedidos/{{pedidoId}}/cancelar
-Authorization: Bearer {{tokenCliente}}
+POST {{api}}/pedidos/{{criarPedido.response.body.id}}/cancelar
+Authorization: Bearer {{loginCliente.response.body.token}}
 
 ### 3. Feirante 1 vê o subpedido da banca dele (anote o id do subpedido e o id do item)
 GET {{api}}/feirante/subpedidos
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 
 ### 3b. Feirante 1 marca um item como em falta (o total do pedido é recalculado)
 PUT {{api}}/subpedidos/1/itens/1
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 Content-Type: application/json
 
 { "status": "em_falta" }
 
 ### 4. Feirante 1 marca o subpedido como separado
 PUT {{api}}/subpedidos/1/separado
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
 
 ### 4b. Feirante 2 marca o subpedido dele como separado
 PUT {{api}}/subpedidos/2/separado
-Authorization: Bearer {{tokenFeirante2}}
+Authorization: Bearer {{loginFeirante2.response.body.token}}
 
 ### 5. Hub vê a fila (opcional: ?status=no_hub)
 GET {{api}}/hub/pedidos
-Authorization: Bearer {{tokenHub}}
+Authorization: Bearer {{loginHub.response.body.token}}
 
 ### 6. Hub confirma o recebimento da banca 1 (pedido continua em separação)
 PUT {{api}}/hub/subpedidos/1/recebido
-Authorization: Bearer {{tokenHub}}
+Authorization: Bearer {{loginHub.response.body.token}}
 
 ### 6b. Hub confirma o recebimento da banca 2 (todas chegaram: pedido vira no_hub)
 PUT {{api}}/hub/subpedidos/2/recebido
-Authorization: Bearer {{tokenHub}}
+Authorization: Bearer {{loginHub.response.body.token}}
 
 ### 7. Hub marca como embalado (antes de receber tudo, o esperado é 409)
-PUT {{api}}/hub/pedidos/{{pedidoId}}/embalado
-Authorization: Bearer {{tokenHub}}
+PUT {{api}}/hub/pedidos/{{criarPedido.response.body.id}}/embalado
+Authorization: Bearer {{loginHub.response.body.token}}
 
 ### 8. Hub lista os entregadores
 GET {{api}}/hub/entregadores
-Authorization: Bearer {{tokenHub}}
+Authorization: Bearer {{loginHub.response.body.token}}
 
 ### 8b. Hub atribui o entregador (pedido vira em_entrega). entregador_id 6 = Carlos Moto (confira o id em GET /hub/entregadores)
-PUT {{api}}/hub/pedidos/{{pedidoId}}/entregador
-Authorization: Bearer {{tokenHub}}
+PUT {{api}}/hub/pedidos/{{criarPedido.response.body.id}}/entregador
+Authorization: Bearer {{loginHub.response.body.token}}
 Content-Type: application/json
 
 { "entregador_id": 6 }
 
 ### 9. Entregador vê as entregas dele (anote o id da entrega)
 GET {{api}}/entregador/entregas
-Authorization: Bearer {{tokenEntregador}}
+Authorization: Bearer {{loginEntregador.response.body.token}}
 
 ### 9b. Entregador confirma a entrega (pedido vira entregue)
 PUT {{api}}/entregador/entregas/1/entregue
-Authorization: Bearer {{tokenEntregador}}
+Authorization: Bearer {{loginEntregador.response.body.token}}
 
 ### Permissão: feirante tentando ver a fila do Hub (esperado: 403)
 GET {{api}}/hub/pedidos
-Authorization: Bearer {{tokenFeirante}}
+Authorization: Bearer {{loginFeirante.response.body.token}}
