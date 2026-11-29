@@ -1,38 +1,182 @@
 ### Extensão "REST Client" do VS Code: clique em "Send Request" acima de cada bloco.
+### Os logins abaixo guardam o token sozinhos: rode o login e depois as rotas que o usam.
 @api = http://localhost:3000/api
 
 ### Saúde
 GET {{api}}/saude
 
-### Login do cliente (guarde o token na variável abaixo)
+# =====================================================================
+# LOGINS (senha de todos os usuários de teste: 123456)
+# =====================================================================
+
+### Login do cliente
+# @name loginCliente
 POST {{api}}/auth/login
 Content-Type: application/json
 
 { "email": "cliente@feira.com", "senha": "123456" }
 
-### Cole o token aqui
-@token = COLE_O_TOKEN
+### Login do feirante 1 (Seu Zé, banca 1)
+# @name loginFeirante
+POST {{api}}/auth/login
+Content-Type: application/json
 
-### Quem sou eu
+{ "email": "feirante1@feira.com", "senha": "123456" }
+
+### Login do admin
+# @name loginAdmin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@feira.com", "senha": "123456" }
+
+@tokenCliente = {{loginCliente.response.body.token}}
+@tokenFeirante = {{loginFeirante.response.body.token}}
+@tokenAdmin = {{loginAdmin.response.body.token}}
+
+### Quem sou eu (cliente)
 GET {{api}}/auth/eu
-Authorization: Bearer {{token}}
+Authorization: Bearer {{tokenCliente}}
 
-### Feiras (Raoni)
+# =====================================================================
+# CATÁLOGO (Raoni)
+# =====================================================================
+
+### Feiras (público): id, nome, local, dia_semana (0=domingo...6=sábado), horario_corte
 GET {{api}}/feiras
 
-### Produtos com filtro (Raoni)
+### Bancas de uma feira (público)
+GET {{api}}/feiras/1/bancas
+
+### Detalhe da banca com história e origem (público)
+GET {{api}}/bancas/1
+
+### Categorias (público)
+GET {{api}}/categorias
+
+### Produtos: só ativos e com estoque (público)
+GET {{api}}/produtos
+
+### Produtos com filtro por texto
 GET {{api}}/produtos?busca=tomate
 
-### Criar pedido (Vinícius)
+### Produtos com filtro por banca e categoria
+GET {{api}}/produtos?banca=2&categoria=3
+
+### Detalhe do produto (público)
+GET {{api}}/produtos/1
+
+### Produto inexistente (esperado: 404)
+GET {{api}}/produtos/999
+
+### Filtro inválido (esperado: 400)
+GET {{api}}/produtos?banca=abc
+
+### ---- Feirante ----
+
+### Criar produto na própria banca (esperado: 201). banca_id é opcional
+POST {{api}}/produtos
+Authorization: Bearer {{tokenFeirante}}
+Content-Type: application/json
+
+{ "categoria_id": 1, "nome": "Cebola", "preco": 4.50, "unidade": "kg", "estoque": 10 }
+
+### Criar produto sem unidade (esperado: 400)
+POST {{api}}/produtos
+Authorization: Bearer {{tokenFeirante}}
+Content-Type: application/json
+
+{ "categoria_id": 1, "nome": "Cebola", "preco": 4.50, "estoque": 10 }
+
+### Criar produto em banca de outro feirante (esperado: 403)
+POST {{api}}/produtos
+Authorization: Bearer {{tokenFeirante}}
+Content-Type: application/json
+
+{ "banca_id": 2, "categoria_id": 1, "nome": "Cebola", "preco": 4.50, "unidade": "kg", "estoque": 10 }
+
+### Editar preço e estoque do próprio produto (esperado: 200)
+PUT {{api}}/produtos/1
+Authorization: Bearer {{tokenFeirante}}
+Content-Type: application/json
+
+{ "preco": 3.75, "estoque": 35 }
+
+### Editar produto de outra banca (esperado: 403)
+PUT {{api}}/produtos/4
+Authorization: Bearer {{tokenFeirante}}
+Content-Type: application/json
+
+{ "preco": 1.00 }
+
+### Desativar produto (esperado: 204)
+DELETE {{api}}/produtos/3
+Authorization: Bearer {{tokenFeirante}}
+
+### Editar a história da própria banca (esperado: 200)
+PUT {{api}}/bancas/1
+Authorization: Bearer {{tokenFeirante}}
+Content-Type: application/json
+
+{ "historia": "Há 30 anos vendendo verduras colhidas na própria horta." }
+
+### Editar banca de outro feirante (esperado: 403)
+PUT {{api}}/bancas/2
+Authorization: Bearer {{tokenFeirante}}
+Content-Type: application/json
+
+{ "nome": "Outro nome" }
+
+### Cliente tentando criar produto (esperado: 403)
+POST {{api}}/produtos
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{ "categoria_id": 1, "nome": "X", "preco": 1, "unidade": "kg", "estoque": 1 }
+
+### Sem token (esperado: 401)
+POST {{api}}/produtos
+Content-Type: application/json
+
+{ }
+
+### ---- Admin ----
+
+### Criar feira (esperado: 201). dia_semana de 0 a 6; horario_corte em HH:MM
+POST {{api}}/feiras
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nome": "Feira Nova", "local": "Praça central", "dia_semana": 0, "horario_corte": "17:30" }
+
+### Criar banca para um feirante (esperado: 201). feirante_id 3 = Seu Zé
+POST {{api}}/bancas
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "feira_id": 1, "feirante_id": 3, "nome": "Banca extra", "origem": "Sítio Boa Vista" }
+
+### Criar banca com usuário que não é feirante (esperado: 400)
+POST {{api}}/bancas
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "feira_id": 1, "feirante_id": 2, "nome": "Banca inválida" }
+
+# =====================================================================
+# PEDIDOS (Vinícius)
+# =====================================================================
+
+### Criar pedido
 POST {{api}}/pedidos
-Authorization: Bearer {{token}}
+Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 { "endereco_id": 1, "feira_id": 1, "itens": [ { "produto_id": 1, "quantidade": 2 }, { "produto_id": 4, "quantidade": 1 } ] }
 
-### Pagar (simulado) (Vinícius)
+### Pagar (simulado)
 POST {{api}}/pedidos/1/pagamento
-Authorization: Bearer {{token}}
+Authorization: Bearer {{tokenCliente}}
 Content-Type: application/json
 
 { "metodo": "pix" }
