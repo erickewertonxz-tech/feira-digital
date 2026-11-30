@@ -38,7 +38,7 @@ export function Topo() {
           )}
         </div>
 
-        <Link to="/" className="marca">Feira em Casa <span aria-hidden="true">🛒</span></Link>
+        <Link to="/" className="marca"><span className="marca-icone" aria-hidden="true">🥕</span>Feira em Casa</Link>
 
         <nav className="topo-acoes">
           {(!p || p === "cliente") && <Link to="/sacola" className="btn-link">Sacola ({qtd})</Link>}
