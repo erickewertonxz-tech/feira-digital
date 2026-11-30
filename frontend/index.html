@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Feira Digital</title></head>
-<body>
-  <h1>Feira Digital Integrada</h1>
-  <p>Front provisório. A Eduarda substitui esta pasta pelo projeto React.</p>
-  <p id="status">Testando a API...</p>
-  <script>
-    fetch('/api/saude').then(r => r.json()).then(d => {
-      document.getElementById('status').textContent = 'API: ' + JSON.stringify(d);
-    }).catch(() => { document.getElementById('status').textContent = 'API fora do ar'; });
-  </script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Feira Digital Integrada</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
