@@ -31,9 +31,13 @@ export function Home() {
 
   return (
     <>
-      <h1 className="titulo-script gigante">Bem-vindo (a)</h1>
-      {feira && !busca && (
-        <p className="centro info-feira">{feira.nome} · {DIAS[feira.dia_semana]}-feira · pedidos até as {feira.horario_corte} do dia anterior</p>
+      {!busca && (
+        <section className="hero">
+          {feira && <span className="hero-selo">📍 {feira.nome} · {feira.local}</span>}
+          <h1 className="hero-titulo">A feira inteira, na porta da sua casa.</h1>
+          <p className="hero-texto">Escolha das bancas que você já conhece. A gente junta tudo e entrega fresquinho.</p>
+          {feira && <p className="info-feira">🕒 {DIAS[feira.dia_semana]}-feira · pedidos até as {feira.horario_corte} do dia anterior</p>}
+        </section>
       )}
       <h2 className="titulo-script grande">{busca ? "Resultados" : "Categorias"}</h2>
       {erro && <p className="erro" role="alert">{erro}</p>}
